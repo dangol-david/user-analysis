@@ -1,0 +1,42 @@
+services:
+  postgres-analytics:
+    image: postgres:16-alpine
+    container_name: analytics_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secure_password_123 
+      POSTGRES_DB: user_analytics
+    ports:
+      - "15432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./data:/app/data
+    command: 
+      - "postgres"
+      - "-c"
+      - "shared_buffers=1GB"
+      - "-c"
+      - "effective_cache_size=3GB"
+      - "-c"
+      - "work_mem=32MB"
+      - "-c"
+      - "maintenance_work_mem=256MB"
+
+  # --- NEW PGADMIN SERVICE ---
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin_ui
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@analytics.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "15050:80" # <-- CHANGED THIS TO 15050
+    depends_on:
+      - postgres-analytics
+
+volumes:
+  pg_data:
+    driver: local
